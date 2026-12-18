@@ -25,7 +25,7 @@ def _respond(status, body):
     return {
         "statusCode": status,
         "headers": {"Content-Type": "application/json"},
-        "body": json.dumps(body),
+        "body": json.dumps(body, default=str),
     }
 
 
@@ -39,14 +39,29 @@ def _parse_body(event):
         return {}
 
 
+def _find_uri(obj):
+    """Search a result item for an s3:// URI or a document name wherever the API puts it."""
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, str) and (v.startswith("s3://") or k.lower() in ("uri", "documentname", "sourcename", "filename", "title")):
+                return v
+            found = _find_uri(v)
+            if found:
+                return found
+    elif isinstance(obj, list):
+        for v in obj:
+            found = _find_uri(v)
+            if found:
+                return found
+    return None
+
+
 def _source(item):
-    loc = item.get("location") or {}
-    s3 = loc.get("s3Location") or {}
-    uri = s3.get("uri") or loc.get("uri") or ""
+    uri = _find_uri({k: v for k, v in item.items() if k != "content"}) or ""
     return {
         "document": uri.split("/")[-1] if uri else None,
         "snippet": ((item.get("content") or {}).get("text") or "")[:400],
-        "score": item.get("score"),
+        "score": item.get("score") or item.get("relevanceScore"),
     }
 
 
@@ -67,19 +82,20 @@ def ask_agentic(prompt):
         agenticRetrieveConfiguration={"foundationModelType": "MANAGED", "maxAgentIteration": 5},
         generateResponse=True,
     )
-    answer, sources = [], []
+    answer, raw = [], []
     for ev in resp["stream"]:
         if "responseEvent" in ev:
             answer.append(ev["responseEvent"].get("text", ""))
         elif "result" in ev:
-            sources.extend(_source(i) for i in ev["result"].get("results", []))
-    return "".join(answer).strip(), _dedupe(sources)
+            raw.extend(ev["result"].get("results", []))
+    return "".join(answer).strip(), _dedupe([_source(i) for i in raw]), raw
 
 
 def ask_retrieve_only(question):
     # Fallback: plain Retrieve API (returns passages, no generated answer)
     r = client.retrieve(knowledgeBaseId=KB_ID, retrievalQuery={"text": question})
-    return "", _dedupe([_source(i) for i in r.get("retrievalResults", [])])
+    raw = r.get("retrievalResults", [])
+    return "", _dedupe([_source(i) for i in raw]), raw
 
 
 def lambda_handler(event, context):
@@ -96,16 +112,23 @@ def lambda_handler(event, context):
     start = time.time()
     try:
         if mode == "retrieve":
-            answer, sources = ask_retrieve_only(question)
+            answer, sources, raw = ask_retrieve_only(question)
         elif mode == "quiz":
-            answer, sources = ask_agentic(QUIZ + question)
+            answer, sources, raw = ask_agentic(QUIZ + question)
         else:
-            answer, sources = ask_agentic(GROUNDING + question)
+            answer, sources, raw = ask_agentic(GROUNDING + question)
     except Exception as e:  # keep errors visible while building
         return _respond(500, {"error": f"{type(e).__name__}: {e}"})
 
-    return _respond(200, {
+    out = {
         "answer": answer,
         "sources": sources,
         "latency_ms": int((time.time() - start) * 1000),
-    })
+    }
+    if data.get("debug"):
+        # shows the raw shape of the first retrieved item, minus the long text
+        sample = dict(raw[0]) if raw else {}
+        if isinstance(sample.get("content"), dict):
+            sample["content"] = {k: (str(v)[:60] + "...") for k, v in sample["content"].items()}
+        out["raw_sample"] = sample
+    return _respond(200, out)
