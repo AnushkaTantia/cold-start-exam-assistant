@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cold Start - Exam Prep Assistant</title>
+<style>
+  :root { --bg:#f6f8fb; --card:#fff; --ink:#1b2430; --muted:#5b6778; --accent:#1f6feb; --line:#e3e8ef; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 820px; margin: 0 auto; padding: 32px 16px 64px; }
+  h1 { margin: 0 0 4px; font-size: 1.6rem; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+  textarea, input[type=text] { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  textarea { min-height: 84px; resize: vertical; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button { padding: 9px 16px; border-radius: 8px; border: 1px solid var(--accent); background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--accent); }
+  button:disabled { opacity: .55; cursor: wait; }
+  label { font-weight: 600; display: block; margin-bottom: 6px; }
+  #answer { line-height: 1.55; }
+  #answer ul { padding-left: 20px; }
+  .meta { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+  .src { border-top: 1px solid var(--line); padding: 8px 0; font-size: .9rem; color: var(--muted); }
+  .src strong { color: var(--ink); }
+  .error { color: #b42318; }
+  .hint { font-size: .85rem; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Exam Prep Assistant</h1>
+  <p class="sub">Ask questions about your course material. Answers come with sources, and it says so when the material doesn't cover something.</p>
+
+  <div class="card">
+    <label for="q">Your question</label>
+    <textarea id="q" placeholder="e.g. What are the four requirements of Mobile IP?"></textarea>
+    <div class="row">
+      <button id="askBtn">Ask</button>
+    </div>
+    <div class="hint">Tip: press Ctrl+Enter to ask.</div>
+  </div>
+
+  <div class="card">
+    <label for="topic">Practice questions</label>
+    <input id="topic" type="text" placeholder="Topic, e.g. Indirect TCP">
+    <div class="row">
+      <button id="quizBtn" class="secondary">Generate 5 practice questions</button>
+    </div>
+  </div>
+
+  <div class="card" id="out" hidden>
+    <div id="answer"></div>
+    <div class="meta" id="meta"></div>
+    <details id="srcWrap" style="margin-top:10px" hidden>
+      <summary>Sources</summary>
+      <div id="sources"></div>
+    </details>
+  </div>
+</main>
+
+<script>
+  // 1) Paste your Lambda Function URL here (ends with .lambda-url.us-east-1.on.aws/)
+  const API_URL = "PASTE_YOUR_FUNCTION_URL_HERE";
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => s.replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  // tiny, safe markdown: **bold**, "- " bullets, line breaks
+  function render(text) {
+    const lines = esc(text).split("\n");
+    let html = "", inList = false;
+    for (const raw of lines) {
+      const line = raw.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+      if (/^\s*[-*]\s+/.test(line)) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += "<li>" + line.replace(/^\s*[-*]\s+/, "") + "</li>";
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        html += line.trim() ? "<p>" + line + "</p>" : "";
+      }
+    }
+    if (inList) html += "</ul>";
+    return html;
+  }
+
+  async function call(payload, buttons) {
+    if (API_URL.startsWith("PASTE_")) { alert("Set API_URL in index.html first."); return; }
+    buttons.forEach((b) => (b.disabled = true));
+    $("out").hidden = false;
+    $("answer").innerHTML = "Thinking... (can take 5-15 seconds)";
+    $("meta").textContent = "";
+    $("srcWrap").hidden = true;
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) throw new Error(data.error || "Request failed (" + res.status + ")");
+      $("answer").innerHTML = render(data.answer || "(no answer returned)");
+      $("meta").textContent = data.latency_ms ? "Answered in " + (data.latency_ms / 1000).toFixed(1) + " s" : "";
+      const srcs = (data.sources || []).slice(0, 5);
+      if (srcs.length) {
+        $("sources").innerHTML = srcs.map((s, i) =>
+          '<div class="src"><strong>[' + (i + 1) + "] " + esc(s.document || "course material") + (s.page ? ", p. " + s.page : "") + "</strong><br>" + esc(s.snippet || "") + "...</div>"
+        ).join("");
+        $("srcWrap").hidden = false;
+      }
+    } catch (e) {
+      $("answer").innerHTML = '<span class="error">' + esc(e.message) + "</span>";
+    } finally {
+      buttons.forEach((b) => (b.disabled = false));
+    }
+  }
+
+  const askBtn = $("askBtn"), quizBtn = $("quizBtn");
+  const ask = () => { const q = $("q").value.trim(); if (q) call({ question: q, mode: "ask" }, [askBtn, quizBtn]); };
+  askBtn.addEventListener("click", ask);
+  $("q").addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) ask(); });
+  quizBtn.addEventListener("click", () => {
+    const t = $("topic").value.trim();
+    if (t) call({ question: t, mode: "quiz" }, [askBtn, quizBtn]);
+  });
+</script>
+</body>
+</html>
