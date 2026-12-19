@@ -1,0 +1,347 @@
+{
+  "summary": {
+    "total": 21,
+    "answerable_pass": "18/18",
+    "unanswerable_correctly_declined": "3/3",
+    "avg_latency_s": 8.2,
+    "p95_latency_s": 11.2
+  },
+  "results": [
+    {
+      "id": 1,
+      "answerable": true,
+      "question": "Why can't a mobile host simply keep using its home IP address after moving to another network?",
+      "expected": "Routers forward packets using the network prefix in the destination address, so once the host leaves its home subnet packets no longer reach it; it needs a topologically correct address.",
+      "answer": "A mobile host can't simply keep its home IP address after moving because, on the Internet, routing depends on the structure of the IP address itself: the destination address encodes not just the receiver but also the physical subnet it belongs to — e.g., an address like 129.13.42.99 tells routers the host must be connected to the subnet with prefix 129.13.42. Routers forward packets based on internal look-up tables that store only these network prefixes, not individual host locations. So as soon as the mobile host moves outside its home subnet, packets addressed to its home IP will no longer reach it — the routing infrastructure keeps sending them toward the old subnet. In other words, a host needs a **topologically correct address** — one that matches the subnet it is currently attached to — for packets to be routed to it correctly, and the home address is only topologically correct within the home network.\n\nA \"quick fix\" would be to just assign the device a new, correct IP address for wherever it currently is (similar to what DHCP does), but this creates a different problem: it becomes virtually impossible for others on the Internet to find a mobile host that has just changed its address, since any ongoing communication or new connection attempts would still be using the old address. This is why Mobile IP instead uses mechanisms like a Care-of-Address (COA) and a Home Agent/Foreign Agent architecture, letting the mobile node keep its permanent home address for communication purposes while still being reachable at its current location via tunneling.",
+      "auto_pass": true,
+      "latency_ms": 8282,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None"
+      ]
+    },
+    {
+      "id": 2,
+      "answerable": true,
+      "question": "What are the four requirements that accompanied the development of the Mobile IP standard?",
+      "expected": "Compatibility, transparency, scalability and efficiency, and security.",
+      "answer": "According to the course material, the development of the Mobile IP standard was accompanied by four key requirements:\n\n- **Compatibility** – Mobile IP must not introduce changes to existing TCP/IP protocols or applications already in use; users must still be able to use their favorite browsers and operating systems, routers should not necessarily require additional software (though some routers could be enhanced to support mobility), the standard must remain compatible with all lower layers used by non-mobile IP, must not require special media or MAC/LLC protocols, must use the same interfaces, and end-systems enhanced with mobile IP must still work with fixed systems that lack mobile IP, using the same address format and routing mechanisms.\n- **Transparency** – Mobility should remain \"invisible\" to most higher-layer protocols and applications; aside from possibly lower bandwidth and brief service interruptions, higher layers should continue to work even when the mobile node changes its point of attachment, and TCP connections should survive the change if the interruption is not too long. Some applications, however, are better off being \"mobility aware,\" requiring additional mechanisms to inform them about mobility.\n- **Scalability and efficiency** – The new mechanism must not compromise efficiency; enhancing IP for mobility must not flood the network with too many new messages. Since many mobile systems connect via wireless links, and countless devices (cars, mobile phones, etc.) are expected to participate in the internet as mobile components with some form of IP implementation, Mobile IP must be scalable to a very large number of participants worldwide.\n- **Security** – Mobility introduces security concerns, and at minimum, all messages related to the management of Mobile IP must be authenticated. The IP layer must ensure that if it forwards a packet to a mobile host, that host actually receives the packet, though the IP layer can only guarantee that the IP address of the receiver is correct.",
+      "auto_pass": true,
+      "latency_ms": 7848,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None"
+      ]
+    },
+    {
+      "id": 3,
+      "answerable": true,
+      "question": "What is a care-of address (COA) and what are its two types?",
+      "expected": "The COA defines the current location of the mobile node; packets are tunnelled to it. Types: foreign agent COA and co-located COA (an address the MN acquires itself, e.g. via DHCP, with the tunnel endpoint at the MN).",
+      "answer": "A **care-of address (COA)** defines the current location of the Mobile Node (MN). All IP packets sent to the MN are delivered to the COA, not directly to the MN's (permanent) IP address, and this packet delivery toward the MN is done using a tunnel.\n\n## Two Types of COA\n\n- **Foreign agent COA**: The COA is located at the Foreign Agent (FA), meaning the COA is an IP address of the FA; many mobile nodes using the same FA can share this COA as a common COA.\n- **Co-located COA**: The COA is co-located when the MN temporarily acquires an additional IP address that acts as the COA. This address is topologically correct, acquired using DHCP, and the tunnel endpoint is at the MN itself. One drawback of this approach is the need for additional addresses.",
+      "auto_pass": true,
+      "latency_ms": 6009,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None"
+      ]
+    },
+    {
+      "id": 4,
+      "answerable": true,
+      "question": "Where does the tunnel for packets toward the mobile node start?",
+      "expected": "At the home agent (HA).",
+      "answer": "The tunnel for packets toward the mobile node (MN) starts at the Home Agent (HA), which is located in the home network. The HA maintains a location registry and is informed of the MN's current location via the Care-of Address (COA); when it receives packets destined for the MN, it encapsulates them with a new outer header and tunnels them to the COA.",
+      "auto_pass": true,
+      "latency_ms": 4641,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None"
+      ]
+    },
+    {
+      "id": 5,
+      "answerable": true,
+      "question": "Which ICMP type value and IP TTL are used for Mobile IP agent advertisements?",
+      "expected": "ICMP type 9, with the IP TTL set to 1 so advertisements are not forwarded.",
+      "answer": "According to the course material, Mobile IP agent advertisements are ICMP messages with the **type field set to 9**, and the **IP TTL is set to 1** for all advertisements so that they are not forwarded beyond the local link.\n\n- The code field can be 0 (if the agent also routes traffic for non-mobile nodes) or 16 (if it only routes mobile traffic).\n- The TTL of 1 ensures the advertisement stays within the subnet, and the destination address is typically the all-systems multicast address 224.0.0.1 or the broadcast address 255.255.255.255.",
+      "auto_pass": true,
+      "latency_ms": 9517,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None"
+      ]
+    },
+    {
+      "id": 6,
+      "answerable": true,
+      "question": "How many agent solicitations can a mobile node typically send, and what happens if there is no answer?",
+      "expected": "Typically three solicitations, one per second; if no answer, it reduces the rate exponentially up to a maximum interval (typically one minute).",
+      "answer": "According to the course material, a mobile node can typically send out **three agent solicitations**, at a rate of one per second.\n\nIf there is no answer to these solicitations, the mobile node must **decrease the rate of solicitations exponentially** in order to avoid flooding the network, continuing this backoff until it reaches a **maximum interval between solicitations of typically one minute**.\n\nAdditional context from the material:\n- The reason solicitations are limited and rate-controlled is to prevent the network from being flooded — otherwise, a mobile node could in principle search for a foreign agent endlessly by sending out solicitation messages without restriction.\n- This one-second interval can still be too long for moving mobile nodes running applications that need continuous packet streams, since many packets can be lost before the node obtains a new care-of address.",
+      "auto_pass": true,
+      "latency_ms": 7917,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None"
+      ]
+    },
+    {
+      "id": 7,
+      "answerable": true,
+      "question": "Which UDP port is used for Mobile IP registration requests, and why UDP?",
+      "expected": "UDP destination port 434; UDP is used for low overhead and better performance than TCP in wireless environments.",
+      "answer": "Mobile IP registration requests use **UDP destination port 434**.\n\nUDP is chosen over TCP because it offers **low overheads and better performance compared to TCP in wireless environments**. In general, the course material notes that while UDP is connectionless and does not guarantee reliable data delivery, TCP is much more complex and requires special mechanisms to function well in mobile environments, whereas the mobility support already provided by Mobile IP is sufficient for UDP to work effectively.",
+      "auto_pass": true,
+      "latency_ms": 5783,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None"
+      ]
+    },
+    {
+      "id": 8,
+      "answerable": true,
+      "question": "What does a lifetime value of zero in a registration request mean?",
+      "expected": "Deregistration (all bits set means infinity).",
+      "answer": "A lifetime value of zero in a registration request indicates **deregistration** — i.e., the mobile node is requesting to cancel its registration (while a value with all bits set indicates infinity).",
+      "auto_pass": true,
+      "latency_ms": 4888,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None"
+      ]
+    },
+    {
+      "id": 9,
+      "answerable": true,
+      "question": "What protocol number identifies IP-in-IP, minimal encapsulation and GRE in the outer IP header?",
+      "expected": "IP-in-IP uses 4, minimal encapsulation uses 55, and GRE uses 47.",
+      "answer": "Based on the course material, the protocol field in the outer IP header identifies the tunneling/encapsulation method as follows:\n\n| Encapsulation Method | Protocol Number in Outer IP Header |\n|---|---|\n| IP-in-IP | 4 (the standard protocol type for IPv4, since an IPv4 packet follows the outer header)  |\n| Minimal encapsulation | 55  |\n| GRE (Generic Routing Encapsulation) | 47  |\n\nIn other words, the outer header's protocol field is set to **4** for IP-in-IP encapsulation, **55** for minimal encapsulation, and **47** for GRE.",
+      "auto_pass": true,
+      "latency_ms": 10811,
+      "sources": [
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None"
+      ]
+    },
+    {
+      "id": 10,
+      "answerable": true,
+      "question": "How is the TTL handled in IP-in-IP encapsulation and why does it matter?",
+      "expected": "The inner TTL is decremented by 1, so the whole tunnel counts as a single hop from the original packet's point of view.",
+      "answer": "## TTL Handling in IP-in-IP Encapsulation\n\nIn IP-in-IP encapsulation, the original (inner) header is kept almost unchanged when the packet is encapsulated — it still shows the original sender (CN) and receiver (MN) — with one key exception: the **TTL field is decremented by 1**.\n\n**Why it matters:**\n\n- This single decrement means that the *entire tunnel*, regardless of how many actual physical hops the packet traverses to get from the Home Agent (HA) to the Care-of Address (COA), is treated as just **one logical hop** from the perspective of the original packet.\n- This allows the Mobile Node (MN) to behave as if it were still directly attached to its home network — no matter how many real hops occur inside the tunnel, it appears to be only one hop away.\n- Separately, the **outer header's** TTL must be set high enough so that the encapsulated packet can actually reach the tunnel endpoint (the COA); the other outer-header fields up to and including TTL have no special meaning specific to mobile IP beyond this.\n\nFor comparison, the material notes that in **minimal encapsulation**, the TTL appears in both the outer and inner headers of the structure, though the passages retrieved do not describe a specific decrement rule for it beyond the general diagram layout. In **Generic Routing Encapsulation (GRE)**, by contrast, the TTL in the outer header may simply be copied from the original IP header, but it **must be decremented by 1 when the packet is decapsulated** specifically to prevent indefinite forwarding (i.e., to avoid routing loops).\n\nSo, in short: for IP-in-IP, the TTL decrement by 1 in the inner header serves to make the whole tunnel count as a single hop, preserving the illusion for the MN that it is still on its home network.",
+      "auto_pass": true,
+      "latency_ms": 10798,
+      "sources": [
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None"
+      ]
+    },
+    {
+      "id": 11,
+      "answerable": true,
+      "question": "What is triangular routing in Mobile IP?",
+      "expected": "The inefficient path in non-optimized Mobile IP: CN to HA, HA to COA/MN, and MN back to CN.",
+      "answer": "## Triangular Routing in Mobile IP\n\n**Triangular routing** refers to the inefficient (non-optimized) behavior of packet delivery in standard Mobile IP. It is called \"triangular\" because the path forms a triangle made up of three segments:\n\n- **CN to HA** (Correspondent Node to Home Agent)\n- **HA to COA/MN** (Home Agent to Care-of Address / Mobile Node)\n- **MN back to CN** (Mobile Node directly back to Correspondent Node)\n\nThis occurs because, in basic Mobile IP, the Correspondent Node (CN) has no knowledge of the Mobile Node's (MN) current location, so it always sends packets to the MN's home address. These packets travel from the CN to the Home Agent (HA), which then tunnels them to the Care-of Address (COA) in the foreign network where the MN currently resides. However, the MN sends its own packets back to the CN directly, using its fixed home IP address as the source. This asymmetric, indirect path causes unnecessary overhead on the network between the CN and HA, and between the HA and COA, depending on the MN's current location.\n\n### Optimization\n\nTo address this inefficiency, the route can be optimized by informing the CN of the MN's current location, allowing the CN to send packets directly to the MN's current location rather than routing them through the HA. This is achieved as follows:\n\n- The CN learns the MN's location by caching it in a **binding cache**, which is part of the CN's local routing table.\n- The **HA** is the appropriate entity to inform the CN of the MN's location.\n- This optimized protocol requires four additional message types: **Binding Request**, **Binding Update**, **Binding Acknowledgement**, and **Binding Warning**.\n\nOnce the CN receives a binding update from the HA, it can send packets directly to the MN's current foreign agent, avoiding triangular routing. However, this optimization introduces security concerns, such as tunnel hijacking, and raises privacy issues since not all users want to reveal their current location (IP subnet) to a communication partner.",
+      "auto_pass": true,
+      "latency_ms": 9683,
+      "sources": [
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None"
+      ]
+    },
+    {
+      "id": 12,
+      "answerable": true,
+      "question": "Which four messages does optimized Mobile IP add?",
+      "expected": "Binding request, binding update, binding acknowledgement and binding warning.",
+      "answer": "The optimized Mobile IP protocol adds four additional messages to solve the triangular routing inefficiency:\n\n- **Binding request** – sent by the correspondent node (CN) to request the current location of the mobile node \n- **Binding update** – used by the home agent (HA) to inform the CN of the mobile node's current location/care-of address, and also used between the new and old foreign agents to update location information \n- **Binding acknowledgement** – an acknowledgement (ACK) sent in response to a binding update \n- **Binding warning** – sent (e.g., by the old foreign agent, FA_old) to tell the CN that its binding cache is stale, prompting the CN to request a binding update",
+      "auto_pass": true,
+      "latency_ms": 5545,
+      "sources": [
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None"
+      ]
+    },
+    {
+      "id": 13,
+      "answerable": true,
+      "question": "When is a binding warning sent?",
+      "expected": "When a node decapsulates a packet for an MN but is not the current foreign agent for that MN; it tells the sender it may need a fresh binding.",
+      "answer": "A binding warning is sent when a node **decapsulates a packet addressed to a mobile node (MN) but is not the current foreign agent (FA) for that MN** — i.e., it holds a stale binding/COA for the MN.\n\nSpecifically:\n- The warning message contains the MN's home address and the correspondent node (CN) address.\n- This happens, for example, when an MN moves and registers with a new FA (FA_new). The old FA (FA_old) may still receive packets destined for the MN from the CN, which is still tunneling data to FA_old based on an outdated binding. Since FA_old now knows it is not the current FA, it sends the binding warning to the CN to alert it that its cached binding is stale.\n- The recipient of the warning (the CN) then knows it could benefit from requesting a fresh binding for the MN, and the warning can also be sent directly to the Home Agent (HA), which would trigger an update.\n- After receiving the warning, the CN typically requests a binding update, and the HA responds with an update informing the CN of the MN's new location.\n\nIn short: a binding warning is triggered when an FA (or other node) receives/decapsulates a packet for an MN that it is no longer serving, indicating that the sender's cached binding (COA) is outdated.",
+      "auto_pass": true,
+      "latency_ms": 8342,
+      "sources": [
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None"
+      ]
+    },
+    {
+      "id": 14,
+      "answerable": true,
+      "question": "What are the two main functions of the transport layer in the internet?",
+      "expected": "Checksumming over user data, and multiplexing/demultiplexing of data from/to applications.",
+      "answer": "According to the course material, the two main functions of the transport layer in the internet are:\n\n- **Checksumming over user data** — ensuring data integrity by computing and verifying checksums on the user data.\n- **Multiplexing/demultiplexing of data from/to applications** — using ports (as in TCP or UDP) to allow dedicated applications on a host to be addressed, since the network layer only addresses a host, not the specific application.",
+      "auto_pass": true,
+      "latency_ms": 4579,
+      "sources": [
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None"
+      ]
+    },
+    {
+      "id": 15,
+      "answerable": true,
+      "question": "How does TCP react to a time-out in slow start and congestion avoidance?",
+      "expected": "The congestion threshold is set to half of the current congestion window, the window is set to one segment, and exponential growth starts again up to the new threshold, then linear growth.",
+      "answer": "## TCP Reaction to a Time-out\n\nAccording to the course material, when a time-out occurs at the sender during the linear increase phase (congestion avoidance), TCP reacts as follows:\n\n- **Congestion threshold adjustment**: The sender sets the congestion threshold to **half of the current congestion window** size at the time of the time-out.\n- **Congestion window reset**: The congestion window itself is reset to **one segment**, and the sender starts sending just a single segment again.\n- **Restart of slow start**: The sender then begins **exponential growth** once more (slow start), increasing the congestion window up until it reaches the new, lower congestion threshold.\n- **Return to linear growth**: Once the congestion window reaches this new threshold, the growth switches back to **linear increase** (congestion avoidance), adding 1 to the congestion window each time acknowledgements come back.\n\nIn essence, the reason for activating (or re-activating) slow start in the first place is a time-out caused by a missing acknowledgement — TCP interprets this as a sign of network congestion. This mechanism allows TCP to slow down transmission dramatically to mitigate congestion, and since other TCP connections experiencing the same congestion behave the same way, the congestion is cooperatively resolved.\n\n**Note**: The material also points out that this time-out-based congestion detection is a fundamental design limitation of standard TCP — it cannot distinguish between packet loss caused by network congestion versus packet loss caused by other issues (e.g., wireless transmission errors or mobility/handover effects), triggering the same slow-start response regardless of the actual cause.",
+      "auto_pass": true,
+      "latency_ms": 8701,
+      "sources": [
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None"
+      ]
+    },
+    {
+      "id": 16,
+      "answerable": true,
+      "question": "Why does standard TCP perform poorly over wireless links and during handover?",
+      "expected": "TCP treats a missing ACK as congestion and triggers slow start, but losses on wireless links or during handover are caused by transmission errors or rerouting, not congestion.",
+      "answer": "Standard TCP performs poorly over wireless links and during handover because it assumes that any packet loss or missing acknowledgment (ACK) is due to network congestion, and it reacts to this by triggering **slow start**.\n\n- **Over wireless links**: Wireless links are prone to transmission errors (e.g., signal interference, fading), which cause packet loss unrelated to congestion. Standard TCP cannot distinguish between loss caused by congestion and loss caused by transmission errors, so it mistakenly invokes slow start even when the network isn't congested, drastically reducing throughput.\n- **During handover**: When a mobile node moves and hands over from one access point to another, there can be a disruption in connectivity, which also causes missing ACKs. Standard TCP again interprets this as congestion and triggers slow start, even though the real cause is mobility-related, not congestion.\n\nThis behavior — invoking slow start for errors that aren't actually congestion-related — results in **severe performance degradation** for an unchanged TCP when used with wireless links or mobile nodes. Additionally, since TCP cannot be fundamentally changed (because the existing installed base is too large and congestion-avoidance mechanisms like slow start are essential to keeping the internet stable), any enhancement must remain backward-compatible with standard TCP, which limits how directly this core problem can be fixed at the protocol level.\n\nThis is part of the motivation for solutions like **Indirect TCP (I-TCP)**, which splits the connection into a wired part and a wireless part so that wireless-link problems and handover effects are isolated from the fixed-network TCP connection.",
+      "auto_pass": true,
+      "latency_ms": 9383,
+      "sources": [
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None"
+      ]
+    },
+    {
+      "id": 17,
+      "answerable": true,
+      "question": "How does Indirect TCP (I-TCP) work?",
+      "expected": "It splits the TCP connection into a fixed part and a wireless part, with the foreign agent/access point acting as a proxy that acknowledges packets and retransmits locally over the wireless hop.",
+      "answer": "## Indirect TCP (I-TCP)\n\nIndirect TCP splits a single end-to-end TCP connection between a mobile host and a correspondent (fixed) host into **two separate TCP connections**, joined at the access point (foreign agent):\n\n- **Standard TCP connection**: between the fixed/correspondent host and the access point, using the regular, unmodified TCP protocol.\n- **\"Wireless\" TCP connection**: between the access point and the mobile host, which can optionally use a special TCP variant adapted to wireless links — though this change is not strictly required, since even unchanged TCP benefits from the much shorter round-trip time on this segment, allowing faster retransmission.\n\n**Role of the access point (foreign agent) as proxy**\n\nThe access point sits at the junction of these two connections and acts as a proxy, relaying data in both directions:\n\n- The correspondent host is completely unaware of the wireless link or the connection split — it behaves as if talking to a normal fixed host.\n- When the correspondent host sends a packet, the foreign agent acknowledges it (terminating the standard TCP connection there) and then tries to forward the packet onward to the mobile host.\n- When the mobile host receives that packet, it sends its own acknowledgment, but this ACK is only used locally by the foreign agent, not relayed back to the correspondent host.\n- If a packet is lost on the wireless link due to a transmission error, the correspondent host never notices this; instead, the foreign agent retransmits the packet locally over the wireless link to maintain reliable delivery.\n\nA good place to perform this connection segmentation is at the foreign agent of Mobile IP.\n\n**Handling handovers**\n\nWhen the mobile host moves and a handover to a new access point occurs, I-TCP requires additional coordination beyond simple packet redirection (e.g., via Mobile IP):\n\n- The access point acts as a buffering proxy, retransmitting packets as needed; after handover, the **old proxy must forward its buffered data** to the **new proxy**, since it had already acknowledged that data to the correspondent host.\n- Beyond buffered data, the **TCP socket itself must migrate** to the new foreign agent — this socket reflects the current connection state (sequence numbers, addresses, ports, etc.).\n- Throughout this process, no new connection is established for the mobile host, and the correspondent host must not observe any change in connection state.\n\n**Advantages**\n\n- I-TCP requires no changes to TCP on the fixed-network hosts or on other wireless hosts not using this optimization; all existing TCP optimizations continue to work between the foreign agent and the correspondent host.\n- Because the connection is strictly partitioned into two parts, transmission errors (lost packets) on the wireless link cannot propagate into the fixed network — only packets that are in sequence, without gaps, leave the foreign agent toward the fixed network.",
+      "auto_pass": true,
+      "latency_ms": 11189,
+      "sources": [
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None"
+      ]
+    },
+    {
+      "id": 18,
+      "answerable": true,
+      "question": "What are the disadvantages of I-TCP?",
+      "expected": "Loss of end-to-end semantics, higher handover latency because buffered data must move to the new foreign agent, and the foreign agent must be a trusted entity.",
+      "answer": "## Disadvantages of I-TCP\n\nAccording to the course material, Indirect TCP (I-TCP) has the following disadvantages:\n\n- **Loss of end-to-end TCP semantics**: Because the TCP connection is split at the foreign agent, if the foreign agent crashes, problems can arise. A sender that receives an acknowledgement assumes the receiver got the packet, but receiving an Ack now only means the *foreign agent* received the packet — not the actual end receiver.\n- **Possible application crashes**: This break in end-to-end semantics may crash applications running on the correspondent node that assume reliable end-to-end delivery.\n- **Increased handover latency**: In practical use, handover can introduce significant latency. The foreign agent (FA) buffers packets sent by the correspondent node (CN) and only removes them after receiving Acks from the mobile host (MN). When the MN hands over, it takes time before the old FA can forward buffered data to the new FA, and during this delay more packets may arrive that also need to be forwarded first before new redirected packets can be handled.\n- **Trust requirement for the foreign agent**: The FA must be a trusted entity because TCP connections terminate there. If end-to-end encryption is used, the foreign agent must be integrated into all the security mechanisms, which raises security concerns.",
+      "auto_pass": true,
+      "latency_ms": 8013,
+      "sources": [
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None"
+      ]
+    },
+    {
+      "id": 19,
+      "answerable": false,
+      "question": "What is the maximum data rate of 5G NR?",
+      "expected": "Should say the material does not cover this.",
+      "answer": "I could not find information about 5G NR or its maximum data rate in the course material available to me. The retrieved content only covers Mobile IP and mobile network layer topics (such as agent discovery, registration requests/replies, and agent advertisements), with no mention of 5G NR specifications or data rates.",
+      "auto_pass": true,
+      "latency_ms": 3473,
+      "sources": [
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None"
+      ]
+    },
+    {
+      "id": 20,
+      "answerable": false,
+      "question": "Explain how TCP Westwood estimates bandwidth.",
+      "expected": "Should say the material does not cover this.",
+      "answer": "I could not find an explanation of TCP Westwood or its bandwidth estimation method in the course material available to me. The retrieved documents cover related mobile transport and network layer topics—such as traditional TCP congestion control, slow start, fast retransmit/fast recovery, Indirect TCP (I-TCP), Mobile IP tunneling, and encapsulation formats—but none of them mention TCP Westwood specifically or describe its bandwidth estimation mechanism. I would need additional course material covering TCP Westwood to answer this question accurately rather than guess.",
+      "auto_pass": true,
+      "latency_ms": 8274,
+      "sources": [
+        "12_Mobile Transport Layer-uploaded.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "12_Mobile Transport Layer-uploaded.pdf p.None"
+      ]
+    },
+    {
+      "id": 21,
+      "answerable": false,
+      "question": "How does Mobile IPv6 route optimization differ from Mobile IPv4?",
+      "expected": "Should say the material does not cover this (slides describe optimized Mobile IP only in general terms).",
+      "answer": "I could not find material in the knowledge base that specifically describes Mobile IPv6 or its route optimization mechanism. The course material I have access to (particularly *10_Mobile Network Layer-Part1.pdf* and *11_Mobile Network Layer-Tunnelling.pdf*) only discusses Mobile IPv4 and its route optimization scheme, which works as follows:\n\n- Without optimization, Mobile IPv4 suffers from **triangular routing**: packets from the Correspondent Node (CN) go to the Home Agent (HA), then to the Care-of-Address (COA)/Mobile Node (MN), and replies go straight back from MN to CN, causing unnecessary overhead.\n- The fix is to inform the CN directly of the MN's current location so it can cache it in a **binding cache**, part of its local routing table, avoiding the detour through the HA.\n- This requires **four additional messages**: Binding Request, Binding Update, Binding Acknowledgement, and Binding Warning.\n  - *Binding Request*: any node can ask the HA for an MN's current location.\n  - *Binding Update*: sent by the HA (or a Foreign Agent) to reveal the MN's current COA to the CN.\n  - *Binding Acknowledgement*: confirms receipt of a binding update, if requested.\n  - *Binding Warning*: sent when a node that is no longer the MN's current FA receives packets for the MN, alerting the CN/HA that the binding is stale so a fresh update can be triggered.\n- With this mechanism, once the CN learns the current COA/FA, it can send data directly to that FA (which forwards it to the MN), bypassing the HA and avoiding triangular routing.\n- The material also notes that this optimization introduces **security problems**, such as tunnel hijacking, and raises privacy concerns since not all users want to reveal their current (subnet-level) location to a correspondent.\n\nSince the retrieved documents do not contain any content on Mobile IPv6 or how its route optimization approach differs from this Mobile IPv4 scheme, I cannot provide a comparison between the two — I can only confirm what the material says about Mobile IPv4's route optimization. If you have a different document covering Mobile IPv6 specifically, please point me to it or let me know, and I can search again.",
+      "auto_pass": true,
+      "latency_ms": 18201,
+      "sources": [
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "10_Mobile Network Layer-Part1.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None",
+        "11_Mobile Network Layer-Tunnelling.pdf p.None"
+      ]
+    }
+  ]
+}
