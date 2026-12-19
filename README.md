@@ -4,7 +4,7 @@
 
 An exam-prep assistant that answers students' questions from their own course material, built for students facing end-semester exams in winter: ask your own lecture notes, get sourced answers..
 
-> Demo video: `<ADD YOUTUBE LINK>`
+> Demo video: https://youtu.be/RlGgn1Dtciw
 > Team: Cold Start (Anushka Tantia)
 
 ## The problem
